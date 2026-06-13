@@ -52,7 +52,78 @@
 
     </div>
 
-    <script src="script.js"></script>
+    <script type="module">
+    // 1. 引入 Firebase 的官方超级功能组件
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, push, set, onValue, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    // 2. 🌟 填入钥匙：直接复制你项目一（第一个微博）里那堆一模一样的配置！
+    const firebaseConfig = {
+        apiKey: "AIzaSyAw1dejoHuWS8WAs3UiS6lK-k5HKv5rrNk",
+        authDomain: "website-59c9b.firebaseapp.com",
+        databaseURL: "https://website-59c9b-default-rtdb.firebaseio.com",
+        projectId: "website-59c9b",
+        storageBucket: "website-59c9b.firebasestorage.app",
+        messagingSenderId: "974898441915",
+        appId: "1:974898441915:web:469203b88d97dfeea8c39e",
+        measurementId: "G-D8MCTHGZNY"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // 3. 🚨【最关键的分家动作！】
+    // 你的第一个微博用的是 'super_posts' 或者 'posts'。
+    // 我们的第二个微博，必须换个新名字，比如叫 'weibo_project_two'！
+    const myGroupRef = ref(db, 'weibo_project_two');
+
+    // --- 下面绑定你第二个网站的各种按钮功能 ---
+
+    // 监听云端（只要云端变了，立刻重新画网页）
+    onValue(myGroupRef, (snapshot) => {
+        const data = snapshot.val();
+        
+        // 🚨 注意：这里调用你自己的画网页函数（比如你之前写的 renderPosts()）
+        // 记得把获取数据源的地方，改成这个从云端传下来的 data 
+        console.log("成功拿到项目二的云端数据：", data);
+        
+        // 示例（把数据存到全局，方便你的旧代码使用）：
+        if(data) {
+            window.posts = Object.keys(data).map(key => ({ id: key, ...data[key] })).reverse();
+        } else {
+            window.posts = [];
+        }
+        
+        if (typeof window.renderPosts === "function") {
+            window.renderPosts(); 
+        }
+    });
+
+    // 把发帖功能挂载到 window，防止 onclick 找不到
+    window.createPost = async () => {
+        const content = document.getElementById("content").value; // 确保你的输入框 ID 叫 content
+        if (!content.trim()) return;
+
+        // 往项目二的专属抽屉里推入新数据
+        const newPostRef = push(myGroupRef);
+        await set(newPostRef, {
+            user: "微博项目二游客",
+            content: content,
+            likes: 0,
+            comments: []
+        });
+
+        document.getElementById("content").value = "";
+    };
+
+    // 如果你有网页端的 onclick="likePost(...)"，也需要挂载到 window 
+    window.likePost = (id) => {
+        const postLikesRef = ref(db, `weibo_project_two/${id}/likes`);
+        runTransaction(postLikesRef, (currentLikes) => {
+            return (currentLikes || 0) + 1;
+        });
+    };
+</script>
 
 </body>
 
